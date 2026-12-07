@@ -6,12 +6,27 @@ PowerShell-Skript zum Testen der SMTP-Authentifizierung über STARTTLS. Es versu
 
 ```powershell
 $password = Read-Host "Passwort" -AsSecureString
-.\test-auth.ps1 -Server smtp.example.com -Port 25 -Username benutzer -Password $password
+.\SMTP_AUTH_Test.ps1 -Server smtp.example.com -Port 25 -Username benutzer -Password $password
 ```
 
 Der Standardport ist 25; das Verbindungstimeout kann mit `-TimeoutSeconds` angepasst werden.
 
-**Sicherheit:** Das Skript akzeptiert auch ungültige TLS-Zertifikate und gibt Authentifizierungsdaten Base64-kodiert aus. Die Ausgabe daher vertraulich behandeln und das Skript nur in einer vertrauenswürdigen Testumgebung verwenden.
+### Testmail senden
+
+```powershell
+.\SMTP_AUTH_Test.ps1 -Server smtp.example.com -Username benutzer -Password $password `
+    -SendMail -From sender@example.com -To empfaenger@example.com -Subject "Mein Test"
+```
+
+`-SendMail` versendet nach erfolgreicher Authentifizierung eine Testmail. Dafür sind `-From` und `-To` erforderlich. Ohne `-Subject` lautet der Betreff `yyyy-MM-dd HH:mm:ss SMTP AUTH Test`; der Text lautet `SMTP AUTH TEST: yyyy-MM-dd HH:mm:ss`. Ohne `-SendMail` wird keine E-Mail versendet.
+
+Jeder Lauf schreibt eine Logdatei in den Unterordner `logs` neben dem Skript. Es bleiben maximal zehn vom Skript erzeugte Logs erhalten; ältere werden gelöscht. Die Logs können E-Mail-Adressen und Serverantworten enthalten und werden nicht in Git aufgenommen.
+
+Die Exitcodes sind `0` bei erfolgreicher Authentifizierung und gegebenenfalls angenommenem Versand, `1` bei abgelehnter Authentifizierung und `2` bei anderen Fehlern einschließlich abgelehntem Versand.
+
+Die automatisierten Tests können mit PowerShell 7 über `pwsh -File .\tests\test-smtp.ps1` ausgeführt werden. Sie testen das Skript mit Windows PowerShell und PowerShell 7 gegen einen lokalen Testserver.
+
+**Sicherheit:** Das Skript akzeptiert ausdrücklich auch nicht prüfbare oder ungültige TLS-Zertifikate. Dadurch ist die Verbindung nicht gegen Man-in-the-Middle-Angriffe geschützt; das Skript nur in einer vertrauenswürdigen Testumgebung verwenden. Zugangsdaten werden bei der Ausgabe der SMTP-Befehle verborgen.
 
 ## Lizenz
 
